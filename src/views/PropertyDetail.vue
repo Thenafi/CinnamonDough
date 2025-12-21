@@ -42,7 +42,20 @@
       </div>
 
       <!-- Main content -->
+        <!-- Main content -->
       <div v-else class="content-wrapper">
+        <!-- Search Bar -->
+        <div class="card">
+            <div class="search-container">
+                <input 
+                    type="text" 
+                    v-model="searchQuery" 
+                    placeholder="Search amenities, rules, instructions..." 
+                    class="search-input"
+                />
+            </div>
+        </div>
+
         <!-- Property Header -->
         <div class="card">
           <div class="card-content">
@@ -62,7 +75,7 @@
             <!-- Property Details Grid -->
             <div class="details-grid">
               <!-- Basic Information -->
-              <div class="info-section">
+              <div class="info-section" v-if="matchesBasicInfo">
                 <h3 class="section-title">Basic Information</h3>
                 <div class="info-list">
                   <div class="info-item">
@@ -95,7 +108,7 @@
               </div>
 
               <!-- Owner Information -->
-              <div class="info-section" v-if="user">
+              <div class="info-section" v-if="user && matchesOwnerInfo">
                 <h3 class="section-title">Owner Information</h3>
                 <div class="info-list">
                   <div class="info-item">
@@ -141,91 +154,78 @@
           <div class="card-content">
             <h3 class="section-title">Property Questionnaire</h3>
 
-            <!-- Questionnaire Navigation -->
-            <div class="questionnaire-nav">
-              <nav>
-                <button
-                  v-for="section in Object.keys(questionnaire.questionnaire)"
-                  :key="section"
-                  @click="activeSection = section"
-                  :class="{
-                    'active-section': activeSection === section,
-                  }"
-                  class="nav-button"
-                >
-                  {{ section }}
-                </button>
-              </nav>
-            </div>
-
-            <!-- Active Section Content -->
-            <div v-if="activeSection" class="section-content">
-              <div
-                v-for="(subsection, subsectionName) in questionnaire
-                  .questionnaire[activeSection]"
-                :key="subsectionName"
-              >
-                <h4 class="subsection-title">{{ subsectionName }}</h4>
-                <div class="subsection-items">
-                  <div
-                    v-for="(item, index) in subsection"
-                    :key="index"
-                    class="item-card"
+             <!-- Full Questionnaire Content -->
+            <div class="section-content">
+               <div v-for="(sectionData, sectionName) in filteredQuestionnaire" :key="sectionName" class="questionnaire-group">
+                   <h2 class="group-title">{{ sectionName }}</h2>
+                   
+                   <div
+                    v-for="(subsection, subsectionName) in sectionData"
+                    :key="subsectionName"
+                    class="subsection-wrapper"
                   >
-                    <div v-if="item.question_text" class="item-row">
-                      <span class="item-label">Question: </span>
-                      <span>{{ item.question_text }}</span>
-                    </div>
-                    <div
-                      v-if="
-                        item.response_text && !Array.isArray(item.response_text)
-                      "
-                      class="item-row"
-                    >
-                      <span class="item-label">Response: </span>
-                      <div class="response-text">
-                        {{ item.response_text }}
-                      </div>
-                    </div>
-                    <div
-                      v-if="
-                        item.response_text &&
-                        Array.isArray(item.response_text) &&
-                        item.response_text.length > 0
-                      "
-                      class="item-row"
-                    >
-                      <span class="item-label">Responses: </span>
-                      <ul class="response-list">
-                        <li
-                          v-for="response in item.response_text"
-                          :key="response"
+                    <h4 class="subsection-title">{{ subsectionName }}</h4>
+                    <div class="subsection-items">
+                      <div
+                        v-for="(item, index) in subsection"
+                        :key="index"
+                        class="item-card"
+                      >
+                        <div v-if="item.question_text" class="item-row">
+                          <span class="item-label">Question: </span>
+                          <span>{{ item.question_text }}</span>
+                        </div>
+                        <div
+                          v-if="
+                            item.response_text && !Array.isArray(item.response_text)
+                          "
+                          class="item-row"
                         >
-                          {{ response }}
-                        </li>
-                      </ul>
-                    </div>
-                    <div
-                      v-if="item.options && item.options.length > 0"
-                      class="item-row"
-                    >
-                      <span class="item-label">Options: </span>
-                      <div class="options-list">
-                        <span
-                          v-for="option in item.options"
-                          :key="option"
-                          class="option-badge"
+                          <span class="item-label">Response: </span>
+                          <div class="response-text">
+                            {{ item.response_text }}
+                          </div>
+                        </div>
+                        <div
+                          v-if="
+                            item.response_text &&
+                            Array.isArray(item.response_text) &&
+                            item.response_text.length > 0
+                          "
+                          class="item-row"
                         >
-                          {{ option }}
-                        </span>
+                          <span class="item-label">Responses: </span>
+                          <ul class="response-list">
+                            <li
+                              v-for="response in item.response_text"
+                              :key="response"
+                            >
+                              {{ response }}
+                            </li>
+                          </ul>
+                        </div>
+                        <div
+                          v-if="item.options && item.options.length > 0"
+                          class="item-row"
+                        >
+                          <span class="item-label">Options: </span>
+                          <div class="options-list">
+                            <span
+                              v-for="option in item.options"
+                              :key="option"
+                              class="option-badge"
+                            >
+                              {{ option }}
+                            </span>
+                          </div>
+                        </div>
+                        <div class="item-type">
+                          Type: {{ item.question_type || "N/A" }}
+                        </div>
                       </div>
-                    </div>
-                    <div class="item-type">
-                      Type: {{ item.question_type || "N/A" }}
                     </div>
                   </div>
-                </div>
-              </div>
+               </div>
             </div>
           </div>
         </div>
@@ -262,7 +262,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { apiService } from "../services/api";
 import type { Property, User, QuestionnaireData } from "../types";
@@ -276,7 +276,7 @@ const user = ref<User | null>(null);
 const questionnaire = ref<QuestionnaireData | null>(null);
 const questionnaireLoading = ref(false);
 const questionnaireError = ref("");
-const activeSection = ref("");
+const searchQuery = ref("");
 
 const getStatusClass = (status: string) => {
   switch (status) {
@@ -295,6 +295,107 @@ const formatSetupStatus = (status: string) => {
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 };
+
+// Search Logic
+const matchesText = (text: string | null | undefined, query: string) => {
+  if (!text) return false;
+  return text.toLowerCase().includes(query.toLowerCase());
+};
+
+const matchesBasicInfo = computed(() => {
+  if (!searchQuery.value) return true;
+  if (!property.value) return false;
+
+  const query = searchQuery.value;
+  const p = property.value;
+  
+  return (
+    matchesText(p.name, query) ||
+    matchesText(p.id, query) ||
+    matchesText(p.data.toggle_status, query) ||
+    matchesText(p.data.status_statement, query) ||
+    matchesText(formatSetupStatus(p.data.setup_status || ''), query) ||
+    matchesText(p.data.chatbot_key, query)
+  );
+});
+
+const matchesOwnerInfo = computed(() => {
+  if (!searchQuery.value) return true;
+  if (!user.value) return false;
+
+  const query = searchQuery.value;
+  const u = user.value;
+
+  return (
+    matchesText(u.first_name, query) ||
+    matchesText(u.last_name, query) ||
+    matchesText(u.email, query) ||
+    matchesText(u.user_region?.City, query) ||
+    matchesText(u.user_region?.Country, query) ||
+    matchesText(u.user_region?.time_zone_name, query)
+  );
+});
+
+const filteredQuestionnaire = computed(() => {
+  if (!questionnaire.value) return null;
+  if (!searchQuery.value) return questionnaire.value.questionnaire;
+
+  const query = searchQuery.value;
+  const result: any = {};
+
+  for (const [sectionName, section] of Object.entries(questionnaire.value.questionnaire)) {
+    const filteredSection: any = {};
+    let hasSectionMatch = false;
+
+    // Check if section name matches
+    if (matchesText(sectionName, query)) {
+       result[sectionName] = section;
+       continue;
+    }
+
+    for (const [subSectionName, subSection] of Object.entries(section)) {
+      const filteredSubSection: any[] = [];
+      let hasSubSectionMatch = false;
+      
+      // Check if subsection name matches
+      if (matchesText(subSectionName, query)) {
+          filteredSection[subSectionName] = subSection;
+          hasSectionMatch = true;
+          continue;
+      }
+
+      // Check items
+      if (Array.isArray(subSection)) {
+        for (const item of subSection) {
+            let itemMatches = false;
+            if (matchesText(item.question_text, query)) itemMatches = true;
+            if (matchesText(item.response_text as string, query)) itemMatches = true;
+            if (Array.isArray(item.response_text)) {
+                 if (item.response_text.some((r: string) => matchesText(r, query))) itemMatches = true;
+            }
+            if (item.options && item.options.some((o: string) => matchesText(o, query))) itemMatches = true;
+
+            if (itemMatches) {
+                filteredSubSection.push(item);
+                hasSubSectionMatch = true;
+                hasSectionMatch = true;
+            }
+        }
+      }
+
+      if (hasSubSectionMatch) {
+          filteredSection[subSectionName] = filteredSubSection;
+      }
+    }
+
+    if (hasSectionMatch) {
+        result[sectionName] = filteredSection;
+    }
+  }
+
+  return result;
+});
+
 
 const fetchData = async () => {
   loading.value = true;
@@ -343,12 +444,6 @@ const fetchQuestionnaire = async () => {
       property.value.id
     );
     questionnaire.value = response.questionnaire;
-
-    // Set the first section as active
-    const sections = Object.keys(questionnaire.value.questionnaire);
-    if (sections.length > 0) {
-      activeSection.value = sections[0];
-    }
   } catch (err) {
     questionnaireError.value =
       err instanceof Error ? err.message : "Failed to fetch questionnaire";
@@ -439,6 +534,43 @@ onMounted(() => {
   font-size: 1.875rem;
   font-weight: 700;
   color: #111827;
+}
+.search-container {
+  padding: 1rem;
+}
+.search-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  font-size: 1rem;
+  transition: border-color 0.15s ease-in-out;
+}
+.search-input:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+.questionnaire-group {
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 3px solid #f3f4f6;
+}
+.questionnaire-group:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+.group-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+.subsection-wrapper {
+    margin-bottom: 2rem;
 }
 .header-right {
   display: flex;
