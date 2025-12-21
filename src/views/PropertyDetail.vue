@@ -368,12 +368,25 @@ const filteredQuestionnaire = computed(() => {
       if (Array.isArray(subSection)) {
         for (const item of subSection) {
             let itemMatches = false;
-            if (matchesText(item.question_text, query)) itemMatches = true;
-            if (matchesText(item.response_text as string, query)) itemMatches = true;
-            if (Array.isArray(item.response_text)) {
-                 if (item.response_text.some((r: string) => matchesText(r, query))) itemMatches = true;
+            
+            // Question Text
+            if ('question_text' in item && matchesText((item as any).question_text, query)) {
+                itemMatches = true;
             }
-            if (item.options && item.options.some((o: string) => matchesText(o, query))) itemMatches = true;
+
+            // Response Text
+            const rText = (item as any).response_text;
+            if (Array.isArray(rText)) {
+                 if (rText.some((r: string) => matchesText(r, query))) itemMatches = true;
+            } else if (typeof rText === 'string') {
+                 if (matchesText(rText, query)) itemMatches = true;
+            }
+
+            // Options
+            const opts = (item as any).options;
+            if (opts && Array.isArray(opts)) {
+                if (opts.some((o: string) => matchesText(o, query))) itemMatches = true;
+            }
 
             if (itemMatches) {
                 filteredSubSection.push(item);
