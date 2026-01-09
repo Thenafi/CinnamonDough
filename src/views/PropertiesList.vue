@@ -199,7 +199,8 @@ const openInHostBuddy = (propertyName: string) => {
 };
 
 const openInApp = (propertyId: string) => {
-  router.push(`/property/${encodeURIComponent(propertyId)}`);
+  const url = router.resolve(`/property/${encodeURIComponent(propertyId)}`).href;
+  window.open(url, "_blank");
 };
 
 const openAllInHostBuddy = () => {
